@@ -417,6 +417,43 @@ namespace AngryKoala.Pooling.Tests
         }
 
         [UnityTest]
+        public IEnumerator ExhaustionRule_RecycleOldest_RejectsRecursiveGetDuringActivation()
+        {
+            AddSettings(_template.gameObject, 0, 1, PoolExhaustionRule.RecycleOldest);
+            TestPoolable instance = Track(_service.Get(_template));
+            _service.Return(instance);
+
+            TestPoolable fromEnable = instance;
+            TestPoolable fromRequest = instance;
+            instance.Enabled = () =>
+            {
+                instance.Enabled = null;
+                fromEnable = _service.Get(_template);
+            };
+            instance.Requested = () =>
+            {
+                instance.Requested = null;
+                fromRequest = _service.Get(_template);
+            };
+
+            LogAssert.Expect(LogType.Warning, new Regex("Cannot recycle Template"));
+            LogAssert.Expect(LogType.Warning, new Regex("Cannot recycle Template"));
+            TestPoolable outer = _service.Get(_template);
+
+            Assert.That(fromEnable, Is.Null);
+            Assert.That(fromRequest, Is.Null);
+            Assert.That(outer, Is.SameAs(instance));
+            Assert.That(instance.gameObject.activeSelf, Is.True);
+            Assert.That(instance.RequestedCount, Is.EqualTo(2));
+            Assert.That(instance.ReturnedCount, Is.EqualTo(1));
+            Assert.That(GetSinglePoolData().InUseCount, Is.EqualTo(1));
+
+            Assert.That(_service.Get(_template), Is.SameAs(instance));
+            Assert.That(instance.ReturnedCount, Is.EqualTo(2));
+            yield return null;
+        }
+
+        [UnityTest]
         public IEnumerator ExhaustionRule_RecycleOldest_ReusesLongestInUseInstance()
         {
             AddSettings(_template.gameObject, 0, 2, PoolExhaustionRule.RecycleOldest);

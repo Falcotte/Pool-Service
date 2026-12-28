@@ -16,8 +16,8 @@ A pooling service for Unity. Pools are keyed by prefab. `Get` and `Return` reuse
 Add the package to the project's `Packages/manifest.json`. The Services module must be listed too:
 
 ```json
-"com.angrykoala.pooling": "https://github.com/Falcotte/Pool-Service.git?path=/Assets/Pooling#v2.0.0",
-"com.angrykoala.services": "https://github.com/Falcotte/Service-Locator.git?path=/Assets/Services#v2.0.0"
+"com.angrykoala.pooling": "https://github.com/Falcotte/Pool-Service.git?path=/Assets/Pooling#v2.0.1",
+"com.angrykoala.services": "https://github.com/Falcotte/Service-Locator.git?path=/Assets/Services#v2.0.1"
 ```
 
 Unity does not resolve git dependencies between packages. Each AngryKoala module must be listed in the project's own `manifest.json`.
@@ -200,7 +200,7 @@ The `PoolService` object is in the scene once. Its Settings list holds the `Pool
 - `Grow` creates instances past the maximum. The maximum still limits prewarming.
 - `ReturnNull` makes `Get` return null, and logs a warning once per pool.
 - `RecycleOldest` returns the instance that has been in use the longest, calls its `OnReturnedToPool`, and hands it out.
-- Under `RecycleOldest`, do not request the same prefab from its own `OnRequestedFromPool`. On a full pool the instance recycles itself and the calls never end.
+- If `RecycleOldest` would recycle an instance still being activated, including during `OnEnable` or `OnRequestedFromPool`, the nested `Get` returns null and logs a warning. The original request continues.
 - `Prewarm(prefab, count)` brings the total (in use plus waiting) up to `count`, capped by the maximum. It does not add `count` more.
 - `PrewarmAll` creates the instances in batches of Prewarm Per Frame (default 8), one batch per frame. Progress is reported as 0 at the start and 1 at the end. When nothing needs creating, it reports 1 only.
 - Two `PrewarmAll` calls at once end at the target count, not twice the target.

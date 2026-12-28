@@ -24,6 +24,8 @@ namespace AngryKoala.Pooling.Tests
         public Transform ParentWhenRequested { get; private set; }
 
         public TestPoolable RequestedOther { get; private set; }
+        public Action Enabled { get; set; }
+        public Action Requested { get; set; }
 
         public const string ExceptionMessage = "test-callback-failure";
 
@@ -37,6 +39,7 @@ namespace AngryKoala.Pooling.Tests
             EnableCount++;
             PositionOnEnable = transform.position;
             ParentOnEnable = transform.parent;
+            Enabled?.Invoke();
 
             if (_returnDelayOnEnable > 0f)
             {
@@ -71,6 +74,7 @@ namespace AngryKoala.Pooling.Tests
             RequestedCount++;
             PositionWhenRequested = transform.position;
             ParentWhenRequested = transform.parent;
+            Requested?.Invoke();
 
             if (_throwOnRequested)
             {

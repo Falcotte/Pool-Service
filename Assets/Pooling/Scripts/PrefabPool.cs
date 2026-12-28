@@ -64,7 +64,15 @@ namespace AngryKoala.Pooling
                         WarnAboutMaximum();
                         return null;
                     case PoolExhaustionRule.RecycleOldest:
-                        Release(_inUse.First.Value);
+                        PooledInstance oldest = _inUse.First.Value;
+                        if (oldest.IsActivating)
+                        {
+                            Debug.LogWarning($"Cannot recycle {Prefab.name} while its oldest instance is being activated. " +
+                                             "Returning null.", Prefab);
+                            return null;
+                        }
+
+                        Release(oldest);
                         instance = PopWaiting();
                         break;
                 }
@@ -76,16 +84,23 @@ namespace AngryKoala.Pooling
             }
 
             BeginUse(instance);
-            EnsureComponent(instance);
+            instance.IsActivating = true;
+            try
+            {
+                EnsureComponent(instance);
 
-            Transform instanceTransform = instance.GameObject.transform;
-            instanceTransform.SetParent(parent, false);
-            instanceTransform.SetPositionAndRotation(position, rotation);
-            instance.GameObject.SetActive(true);
+                Transform instanceTransform = instance.GameObject.transform;
+                instanceTransform.SetParent(parent, false);
+                instanceTransform.SetPositionAndRotation(position, rotation);
+                instance.GameObject.SetActive(true);
 
-            InvokeRequested(instance);
-
-            return instance;
+                InvokeRequested(instance);
+                return instance;
+            }
+            finally
+            {
+                instance.IsActivating = false;
+            }
         }
 
         public bool Release(PooledInstance instance)

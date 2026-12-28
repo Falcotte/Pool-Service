@@ -13,6 +13,7 @@ namespace AngryKoala.Pooling
         public Component Component { get; set; }
 
         public bool IsInUse { get; set; }
+        public bool IsActivating { get; set; }
         public int UseId { get; set; }
         public int RequestedCallbackCount { get; set; }
 

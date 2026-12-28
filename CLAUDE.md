@@ -14,7 +14,7 @@ Tests live in `Assets/Pooling/Tests/Runtime` (Play Mode, `[UnityTest]` cases). R
 
 ## Repository Layout
 
-- `Assets/Pooling/` is the package. It holds `package.json` (`com.angrykoala.pooling`, version 2.0.0), the runtime code in `Scripts/`, the Editor code in `Scripts/Editor/`, and the tests in `Tests/Runtime/`. Consumers install it from git with `?path=/Assets/Pooling#<tag>`.
+- `Assets/Pooling/` is the package. It holds `package.json` (`com.angrykoala.pooling`, version 2.0.1), the runtime code in `Scripts/`, the Editor code in `Scripts/Editor/`, and the tests in `Tests/Runtime/`. Consumers install it from git with `?path=/Assets/Pooling#<tag>`.
 - `Assets/Demo/` is the demo scene, prefabs, a `PoolSettings` asset and demo scripts. It is outside the package and is not distributed with it.
 - `Packages/manifest.json` lists `com.angrykoala.services` from git, plus the Unity packages the project uses.
 - `README.md` at the root is the user guide. `Assets/Pooling/CHANGELOG.md` is the changelog.
