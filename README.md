@@ -11,6 +11,14 @@ A pooling service for Unity. Pools are keyed by prefab. `Get` and `Return` reuse
 - One-off objects. Instantiate them normally.
 - Plain C# objects. Use Unity's `UnityEngine.Pool.ObjectPool<T>`. This module no longer has its own generic pool.
 
+<a id="what-it-needs"></a>
+
+## Requirements
+
+- Unity 6000.3 or later, as declared in `package.json`.
+- The Services module, `com.angrykoala.services` 2.0.0, listed in the project's `manifest.json`.
+- Tests need `com.unity.test-framework`.
+
 ## Install
 
 Add the package to the project's `Packages/manifest.json`. The Services module must be listed too:
@@ -22,7 +30,9 @@ Add the package to the project's `Packages/manifest.json`. The Services module m
 
 Unity does not resolve git dependencies between packages. Each AngryKoala module must be listed in the project's own `manifest.json`.
 
-Minimum Unity version: 6000.3 (from `package.json`). Developed on Unity 6000.6.4f1.
+## Scene setup
+
+Place one `PoolService` in the scene that owns the pools. Assign `PoolSettings` assets if prefabs need prewarming, size limits or a specific exhaustion rule.
 
 ## Public interface
 
@@ -183,7 +193,9 @@ public sealed class PoolLoader : MonoBehaviour
 
 The `PoolService` object is in the scene once. Its Settings list holds the `PoolSettings` asset. The asset has one entry for the bullet prefab, with a Prewarm Count, a Maximum Size and an Exhaustion Rule.
 
-## Rules
+<a id="rules"></a>
+
+## Lifecycle
 
 - A pool is keyed by the prefab's GameObject. `Get` with any component of the prefab, or with the prefab's transform, uses the same pool. A pool is created on the first `Get`, `Prewarm` or `PrewarmAll` for that prefab.
 - A pool's settings come from the first `PoolSettings` entry for its prefab, searched in the Settings list order. The entry is read when the pool is created. Editing the asset later does not change a pool that already exists.
@@ -195,6 +207,7 @@ The `PoolService` object is in the scene once. Its Settings list holds the `Pool
 - A prewarmed instance is created inactive, and its `Awake` does not run until the first `Get` takes it.
 - `IPoolable` is optional. Each `IPoolable` in the instance's hierarchy, including inactive children, is called. The list is found when the instance is created.
 - `OnReturnedToPool` is called only on the `IPoolable` components that received `OnRequestedFromPool` for that use.
+- If a pooled component owns routines, call `coroutines.StopAll(this)` on its `ICoroutineService` in `IPoolable.OnReturnedToPool()`. Use the same owner passed to `Run`, `RunDelayed` or `RunNextFrame`. The pool can reuse the object before the next coroutine update sees it inactive.
 - A destroyed `IPoolable` component is skipped.
 - An exception in a callback is logged with the prefab, and does not stop `Get` or `Return`.
 - `Grow` creates instances past the maximum. The maximum still limits prewarming.
@@ -209,23 +222,20 @@ The `PoolService` object is in the scene once. Its Settings list holds the `Pool
 - A delay of zero or less returns the instance at once.
 - A delayed return is dropped if the service is disabled before it fires. The instance stays in use. A delayed return asked for while the service is disabled is kept and counts down once the service is enabled again.
 - `Return(null)` and `Return(null, delay)` do nothing and log nothing.
-- Returning an instance that is not in use logs a warning and does nothing.
-- Returning an object that the pool did not create logs a warning and does not destroy it.
 - An instance destroyed from outside is dropped the next time its pool looks at its instances (`Get`, `Prewarm`, `GetData`, or a prune on a large pool).
-- `Get<T>` with a component type the instance no longer has logs an error naming the type, releases the instance, and returns null.
 - Waiting instances are inactive children of the pool's container, named `<prefab name> Pool`, under the service. They are destroyed with the service.
 - In-use instances are parented where the caller put them, and are not destroyed with the service.
 - A pooled instance parented under another pooled instance is not returned with its parent. It goes inactive with the parent and stays in use until it is returned itself.
 - A pool is never removed. If its prefab is destroyed, the pool and its waiting instances stay until the service is destroyed.
+- The service registers itself in `Awake` through `BaseService`. Resolve it in `Start` or later, with `ServiceLocator.Get<IPoolService>()`.
+
+## Errors
+
+- Returning an instance that is not in use logs a warning and does nothing.
+- Returning an object that the pool did not create logs a warning and does not destroy it.
+- `Get<T>` with a component type the instance no longer has logs an error naming the type, releases the instance, and returns null.
 - After the service is destroyed, `Get` returns null with a warning. The other calls do nothing and log nothing.
 - `GetData` throws `ArgumentNullException` on a null list. It fills the list you pass, and is meant for tools.
-- Start order: the service registers itself in `Awake` through `BaseService`. Resolve it in `Start` or later, with `ServiceLocator.Get<IPoolService>()`.
-
-## What it needs
-
-- Unity 6000.3 or later.
-- The Services module, `com.angrykoala.services` 2.0.0, listed in the project's `manifest.json`.
-- Tests need `com.unity.test-framework`.
 
 ## Pool Inspector
 
@@ -242,7 +252,9 @@ The window lists one row per pool, not one row per instance. Each row shows the 
 
 ## Tests
 
-The module has Play Mode tests in `Assets/Pooling/Tests/Runtime`. They are `[UnityTest]` cases, 46 in total. Run them from the Test Runner, in Play Mode.
+For a Git package install, include `com.angrykoala.pooling` in `testables` in the project manifest.
+
+Run the Play Mode tests in `Assets/Pooling/Tests/Runtime` from the Test Runner. They cover pool reuse, prewarming, exhaustion and delayed returns.
 
 ## Demo
 
@@ -261,3 +273,7 @@ The demo is in `Assets/Demo`, outside the package. Open `Assets/Demo/Scenes/Demo
 | `Return(bullet, delaySeconds: 1.5f)` | `Return(bullet, 1.5f)` |
 
 Also remove the `Assets/Services` copy from the project, and list `com.angrykoala.services` 2.0.0 in `manifest.json`. Resolve the service in `Start` or later, not in `Awake`.
+
+## Verified platforms
+
+The Game Development Template uses this package in the Unity 6000.6.4f1 Editor. Device behavior is unverified.
