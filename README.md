@@ -16,8 +16,8 @@ A pooling service for Unity. Pools are keyed by prefab. `Get` and `Return` reuse
 Add the package to the project's `Packages/manifest.json`. The Services module must be listed too:
 
 ```json
-"com.angrykoala.pooling": "https://github.com/Falcotte/Pool-Service.git?path=/Assets/Pooling#v2.0.0",
-"com.angrykoala.services": "https://github.com/Falcotte/Service-Locator.git?path=/Assets/Services#v2.0.0"
+"com.angrykoala.pooling": "https://github.com/Falcotte/Pool-Service.git?path=/Assets/Pooling#v2.0.1",
+"com.angrykoala.services": "https://github.com/Falcotte/Service-Locator.git?path=/Assets/Services#v2.0.1"
 ```
 
 Unity does not resolve git dependencies between packages. Each AngryKoala module must be listed in the project's own `manifest.json`.
